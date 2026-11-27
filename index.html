@@ -293,6 +293,13 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
 .istamp.fresh { animation: thud .32s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes thud { 0% { transform: translateY(-50%) rotate(-9deg) scale(1.9); opacity: 0; } 100% { transform: translateY(-50%) rotate(-9deg) scale(1); opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .istamp.fresh { animation: none; } }
+.toolsel { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ink); }
+.toolopt { display: flex; align-items: center; gap: 8px; padding: 10px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); font-family: var(--f-display); font-size: 17px; font-weight: 600; cursor: pointer; }
+.toolopt:nth-child(-n+2) { border-top: 0; }
+.toolopt:nth-child(2n+1) { border-left: 0; }
+.toolopt input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+.toolopt:has(input:checked) { background: var(--ink); color: var(--bg); }
+.toolopt:has(input:checked) input { accent-color: var(--bg); }
 </style>
 
 <div class="wrap" id="app"></div>
@@ -340,12 +347,56 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
     12: { lift: ['Sandsack auf die Schulter', 3, 2, 'Lichte week: fris blijven voor de eindtest.'], carry: null },
   };
   const TOTAL = 12;
+  // ---- Materiaal: zandzak, kettlebell, dumbbells of alleen eigen gewicht ----
+  // De onderdelen houden hun plek (id) in het schema; alleen de oefening verandert. Zo blijft voortgang gekoppeld.
+  const TOOLS = {
+    sb: { label: 'Zandzak', de: 'Sandsack', kgLabel: 'Gewicht zandzak (kg)', def: 70 },
+    kb: { label: 'Kettlebell', de: 'Kugelhantel', kgLabel: 'Gewicht kettlebell (kg)', def: 16 },
+    db: { label: 'Dumbbells', de: 'Kurzhanteln', kgLabel: 'Gewicht per dumbbell (kg)', def: 10 },
+    bw: { label: 'Eigen gewicht', de: 'Ohne Gerät', kgLabel: '', def: 0 },
+  };
+  const tool = () => TOOLS[state.tool] ? state.tool : ((typeof state.sbKg === 'number' && state.sbKg <= 0) ? 'bw' : 'sb');
+  const toolKg = (t = tool()) => t === 'sb' ? sbKg() : t === 'bw' ? 0 : ((state.toolKg && state.toolKg[t]) || TOOLS[t].def);
+  const r5 = m => Math.max(5, Math.round(m / 5) * 5);
+  const xr = (n, f) => Math.max(1, Math.round(n * f));
+  const LIGHT = ' Te licht? Doe per set 2–3 herhalingen extra. Te zwaar? Minder herhalingen, techniek strak houden.';
+  // Elke variant geeft per onderdeel: naam, aantal (omgerekend) en uitleg.
+  const VAR = {
+    sb: {
+      dl: (r, c) => ['Sandsack: Kreuzheben', r, c], sh: (r, c) => ['Sandsack auf die Schulter', r, c],
+      carry: m => ['Sandsack tragen', m, 'Zak hoog tegen de borst, rechtop lopen, korte passen. 90–120 s rust tussen sets.'],
+      max: () => ['Sandsack tragen: Höchstleistung', 'Eén poging, zo ver mogelijk zonder neerzetten. Vergelijk met je vorige test en met je langste sets.'],
+      sq: r => ['Sandsack: Kniebeugen', r, 'Zak hoog tegen je borst (bear hug), voeten iets breder dan je heupen. Zak tot je dijen horizontaal zijn, rug recht, en kom krachtig omhoog.'],
+    },
+    kb: {
+      dl: r => ['Kugelhantel: Schwingen', xr(r, 3), 'Kettlebell swing: heupen naar achteren, kettlebell tussen je benen door, dan krachtig je heupen strekken tot hij op borsthoogte zweeft. De kracht komt uit je heupen, niet uit je armen.' + LIGHT],
+      sh: r => ['Kugelhantel: Umsetzen', xr(r, 2.5), 'Kettlebell clean: vanaf de grond in één beweging naar de schouder (rackpositie), elleboog tegen je lichaam. Aantal telt per arm: doe de set links en dan rechts.' + LIGHT],
+      carry: m => ['Kugelhantel tragen', m, 'Koffergriff: kettlebell in één hand naast je lichaam, rechtop lopen zonder scheef te hangen. Halverwege van hand wisselen.' + LIGHT],
+      max: () => ['Kugelhantel tragen: Höchstleistung', 'Koffergriff, één poging zo ver mogelijk; wissel van hand wanneer je wilt zonder neer te zetten.'],
+      sq: r => ['Kugelhantel: Kniebeugen', xr(r, 1.5), 'Goblet squat: kettlebell aan de hoorns voor je borst, ellebogen tussen je knieën, rug recht, diep zakken.' + LIGHT],
+    },
+    db: {
+      dl: r => ['Kurzhanteln: Kreuzheben', xr(r, 2), 'Dumbbells naast je benen, heupen naar achteren met licht gebogen knieën tot ze net onder je knieën zijn, rug recht, dan krachtig rechtop.' + LIGHT],
+      sh: r => ['Kurzhanteln: Umsetzen', xr(r, 2.5), 'Dumbbell clean: dumbbells vanaf kniehoogte met een krachtige heupstrekking naar je schouders, door je knieën opvangen.' + LIGHT],
+      carry: m => ['Kurzhanteln tragen', r5(m * 1.5), 'Farmer\'s walk: in elke hand een dumbbell, schouders laag, rechtop en stevig doorlopen.' + LIGHT],
+      max: () => ['Kurzhanteln tragen: Höchstleistung', 'Farmer\'s walk, één poging zo ver mogelijk zonder neerzetten.'],
+      sq: r => ['Kurzhanteln: Kniebeugen', xr(r, 1.5), 'Dumbbells naast je lichaam of op je schouders, voeten op heupbreedte, diep zakken met rechte rug.' + LIGHT],
+    },
+    bw: {
+      dl: r => ['Einbeiniges Kreuzheben', xr(r, 2), 'Op één been, ander been gestrekt naar achteren, bovenlichaam naar voren tot het bijna horizontaal is, rug recht. Aantal telt per been.'],
+      sh: r => ['Burpees', xr(r, 4), 'Hurken, handen op de grond, benen naar achteren in opdrukhouding, terug hurken en omhoog springen. Vlot maar netjes.'],
+      carry: m => ['Bärengang', r5(m / 2), 'Bear crawl: op handen en voeten, knieën net boven de grond, rug vlak, kleine passen. Telt in meters.'],
+      max: () => ['Bärengang: Höchstleistung', 'Eén poging zo ver mogelijk zonder dat je knieën de grond raken.'],
+      sq: r => ['Sprungkniebeugen', r, 'Diep zakken en explosief omhoog springen, zacht landen door je knieën.'],
+    },
+  };
   function sandbag(week) {
-    const s = SB[week];
-    const items = [{ k: 'tr', id: 'sbl', name: s.lift[0], sets: s.lift[1], target: s.lift[2], unit: '×', tag: 'sand', cue: s.lift[3] }];
-    if (s.carry) items.push({ k: 'tr', id: 'sbc', name: 'Sandsack tragen', sets: s.carry[0], target: s.carry[1], unit: 'm', step: 5, tag: 'sand', cue: 'Zak hoog tegen de borst, rechtop lopen, korte passen. 90–120 s rust tussen sets.' });
-    else items.push({ k: 'test', id: 'sbcmax', name: 'Sandsack tragen: Höchstleistung', unit: 'm', tag: 'sand', cue: 'Eén poging, zo ver mogelijk zonder neerzetten. Vergelijk met je vorige test en met je langste sets.' });
-    if (s.sq) items.push({ k: 'tr', id: 'sbsq', name: 'Sandsack: Kniebeugen', sets: s.sq[0], target: s.sq[1], unit: '×', tag: 'sand', cue: 'Zak hoog tegen je borst (bear hug), voeten iets breder dan je heupen. Zak tot je dijen horizontaal zijn, rug recht, en kom krachtig omhoog.' });
+    const s = SB[week], t = tool(), V = VAR[t];
+    const [ln, lr, lc] = week <= 2 ? V.dl(s.lift[2], s.lift[3]) : V.sh(s.lift[2], s.lift[3]);
+    const items = [{ k: 'tr', id: 'sbl', name: ln, sets: s.lift[1], target: lr, unit: '×', tag: 'sand', cue: lc }];
+    if (s.carry) { const [cn, cm, cc] = V.carry(s.carry[1]); items.push({ k: 'tr', id: 'sbc', name: cn, sets: s.carry[0], target: cm, unit: 'm', step: 5, tag: 'sand', cue: cc }); }
+    else { const [mn, mc] = V.max(); items.push({ k: 'test', id: 'sbcmax', name: mn, unit: 'm', tag: 'sand', cue: mc }); }
+    if (s.sq) { const [qn, qr, qc] = V.sq(s.sq[1]); items.push({ k: 'tr', id: 'sbsq', name: qn, sets: s.sq[0], target: qr, unit: '×', tag: 'sand', cue: qc }); }
     return items;
   }
   // ---- Mars met rugzak: elke week óf gewicht óf afstand omhoog ----
@@ -364,7 +415,6 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
   const sbKg = () => (typeof state.sbKg === 'number' ? state.sbKg : 70);
   const hasBar = () => state.bar !== false;
   function hasGear(it) {
-    if (it.tag === 'sand' && sbKg() <= 0) return false;
     if ((it.k === 'pull' || it.id === 'pulltest') && !hasBar()) return false;
     return true;
   }
@@ -500,6 +550,12 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
     'Klimmzüge: Leistungsprüfung': 'optrekken, max test', 'Liegestütze: Leistungsprüfung': 'push-ups, max test',
     'Sandsack: Kreuzheben': 'zandzak deadlift', 'Sandsack auf die Schulter': 'zandzak naar de schouder',
     'Sandsack tragen': 'zandzak dragen (bear-hug carry)', 'Sandsack tragen: Höchstleistung': 'zandzak dragen, max afstand',
+    'Kugelhantel: Schwingen': 'kettlebell swing', 'Kugelhantel: Umsetzen': 'kettlebell clean, per arm', 'Kugelhantel tragen': 'kettlebell dragen (suitcase carry)',
+    'Kugelhantel tragen: Höchstleistung': 'kettlebell dragen, max afstand', 'Kugelhantel: Kniebeugen': 'goblet squat',
+    'Kurzhanteln: Kreuzheben': 'dumbbell deadlift', 'Kurzhanteln: Umsetzen': 'dumbbell clean', 'Kurzhanteln tragen': "farmer's walk",
+    'Kurzhanteln tragen: Höchstleistung': "farmer's walk, max afstand", 'Kurzhanteln: Kniebeugen': 'dumbbell squat',
+    'Einbeiniges Kreuzheben': 'single-leg deadlift, per been', 'Burpees': 'burpees', 'Bärengang': 'bear crawl',
+    'Bärengang: Höchstleistung': 'bear crawl, max afstand', 'Sprungkniebeugen': 'jump squats',
     'Gepäckmarsch': 'mars met rugzak', 'Dauerlauf': 'duurloop', 'Intensiver Dauerlauf': 'intensieve duurloop',
     'Intervall': 'interval', 'Intervall in Stiefeln': 'interval op kisten',
     'Dauerlauf und Kraft': 'duurloop en kracht', 'Cooper-Test': 'Cooper-test: 12 minuten zo ver mogelijk', 'Sandsack: Kniebeugen': 'zandzak squat (bear hug)', 'Leistungsprüfung': 'eindtests', 'Kraft und Rumpf': 'kracht en core stability', 'Kraft': 'kracht',
@@ -788,7 +844,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
     return '';
   }
   function tagHtml(it) {
-    if (it.tag === 'sand') return `<span class="badge sand">${nf(sbKg(), 1)} kg</span>`;
+    if (it.tag === 'sand') return tool() === 'bw' ? '' : `<span class="badge sand">${nf(toolKg(), 1)} kg</span>`;
     if (it.tag === 'bar') return '<span class="badge bar">Reck</span>';
     if (it.tag === 'test') return '<span class="badge test">Prüfung</span>';
     return '';
@@ -1043,24 +1099,25 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       <div class="grid2">
         <section class="panel"><span class="label">Klimmzüge je Woche</span>${bars(A.map(x => x.pull), v => v)}</section>
         <section class="panel"><span class="label">Liegestütze · Max ${pushMaxAt(today())}</span>${bars(A.map(x => x.push), v => v)}</section>
-        <section class="panel"><span class="label">Sandsack tragen (m)</span>${bars(A.map(x => x.carry), v => v, 'var(--sand)')}</section>
-        <section class="panel"><span class="label">Sandsack heben</span>${bars(A.map(x => x.lifts), v => v, 'var(--sand)')}</section>
+        <section class="panel"><span class="label">${tool() === 'bw' ? 'Bärengang (m)' : 'Tragen (m)'}</span>${bars(A.map(x => x.carry), v => v, 'var(--sand)')}</section>
+        <section class="panel"><span class="label">${tool() === 'bw' ? 'Kreuzheben / Burpees' : 'Heben'}</span>${bars(A.map(x => x.lifts), v => v, 'var(--sand)')}</section>
       </div>
-      ${cm.length ? `<section class="panel"><div class="ph"><h2>Sandsack tragen</h2><span class="big">${cm[cm.length - 1].v} m</span></div><p class="hint">Met ${nf(sbKg(), 1)} kg in één keer, zonder neerzetten.</p></section>` : ''}
+      ${cm.length ? `<section class="panel"><div class="ph"><h2>${tool() === 'bw' ? 'Bärengang' : 'Tragen'}</h2><span class="big">${cm[cm.length - 1].v} m</span></div><p class="hint">${tool() === 'bw' ? 'In één keer, zonder dat je knieën de grond raken.' : 'Met ' + nf(toolKg(), 1) + ' kg in één keer, zonder neerzetten.'}</p></section>` : ''}
 
       <section class="panel"><details><summary>Dienstvorschrift</summary><div class="explain" style="margin-top:12px">
         <p><b>Namen.</b> Kniebeugen = air squats, Liegestütze = push-ups, Ausfallschritte = lunges, Hampelmann = starjumps, Unterarmstütz = plank, Seitstütz = side plank, Bergsteiger = mountain climbers, Klimmzüge im Obergriff = pull-ups, im Untergriff eng = narrow grip chin-ups, Kreuzheben = deadlift, Gepäckmarsch = mars met rugzak, Stiefel = kisten.</p>
-        <p><b>Materiaal.</b> Het gewicht van je zandzak en of je een optrekstang hebt, stel je in bij het tandwiel. Zonder zandzak of stang verdwijnen die onderdelen uit het schema; de rest blijft hetzelfde. Is de zak lichter dan 40 kg, doe dan bij elk zandzakonderdeel gerust 2 herhalingen of 10 m extra.</p>
+        <p><b>Materiaal.</b> Bij het tandwiel kies je waarmee je kracht traint: zandzak, kettlebell, dumbbells of alleen eigen gewicht, en of je een optrekstang hebt. De zware krachtonderdelen passen zich daarop aan, met dezelfde opbouw: week 1–2 een heupbeweging (Kreuzheben of swing), vanaf week 3 een explosieve beweging naar de schouder (of burpees zonder materiaal), daarbij dragen (of bear crawl) en vanaf week 7 kniebeugen. Met een kettlebell of dumbbells doe je meer herhalingen dan met een zware zandzak, omdat het gewicht lager is. Zonder stang verdwijnt het optrekken uit het schema.</p>
         <p><b>Richtwerte 1938.</b> De kaart in het Leistungsbuch hoort niet bij je schema en telt niet mee voor je weken. Het is een vergelijking met de normen uit de Sportvorschrift für das Heer, voor wie wil weten hoe hij zich verhoudt tot een rekruut uit 1938.</p>
         <p><b>Blok 2 (week 7–12).</b> Na je eigen 6 weken gaat het schema door met hetzelfde weekritme. De sets voor optrekken en push-ups rekenen verder vanuit je eindtests; de mars groeit door naar 20 kg boven je startgewicht × 15 km; bij de zandzak komen Kniebeugen met de zak tegen je borst erbij. Week 7 begint met een Cooper-test. Week 10 is bewust licht: daar herstel je van de opbouw. Week 12 is de Prüfungswoche met alle eindtests.</p>
         <p><b>Belastung.</b> Geef na elke dienst een cijfer van 1 tot 10 voor hoe zwaar het was. Geef je drie diensten achter elkaar een 9 of hoger, dan stelt de app een lichte week voor: één set minder bij elk krachtonderdeel, de mars 25% korter en lopen in tempo A. Die zet je zelf aan of weer uit.</p>
         <p><b>Laufbuch.</b> Vul bij een loopdienst je afstand en tijd in (tijd als 32 of 31:45). Je ziet je tempo per kilometer, je kilometers per week en een schatting van je Cooper-afstand en je tijd op 2,4 km, berekend uit je snelste loop vanaf 2 km.</p>
         <p><b>Je schema blijft leidend.</b> Looptraining en rustdagen staan precies zoals je ze kreeg. Alleen het kisten inlopen op donderdag is vervangen door een mars met rugzak, die je op je kisten loopt. In week 1–6 zitten zandzak en optrekstang alleen in blokken die al kracht bevatten: week 1–3 op maandag en vrijdag, week 4–5 op woensdag (moment 2) en vrijdag. Dinsdag en zondag blijven volledige rust. Voelen je benen op vrijdag nog zwaar van de mars, schrap dan eerst een zandzakset.</p>
-        <p><b>Volgorde in een blok:</b> eerst de zandzak (zwaarst, techniek vraagt frisheid), dan optrekken, dan het lichaamsgewichtcircuit uit je schema.</p>
-        <p><b>Zandzak (${nf(sbKg(), 1)} kg).</b> Het gewicht ligt vast, dus de overload komt uit herhalingen, sets, afstand en moeilijkere varianten. Week 1–2 bouw je de basis met de deadlift, vanaf week 3 til je hem naar de schouder. Week 6 is lichter zodat je fris bent voor de eindtest.</p>
-        <table class="sb"><thead><tr><th>Week</th><th>Tillen</th><th>Carry</th></tr></thead><tbody>
-          ${Array.from({ length: TOTAL }, (_, i) => i + 1).map(w => `<tr><td>${w}</td><td>${SB[w].lift[0].replace(/^Sandsack:? */, '').replace('auf die Schulter', 'Schulter')} ${SB[w].lift[1]}×${SB[w].lift[2]}${SB[w].sq ? ` · Kniebeugen ${SB[w].sq[0]}×${SB[w].sq[1]}` : ''}</td><td>${SB[w].carry ? SB[w].carry[0] + '×' + SB[w].carry[1] + ' m' : 'max test'}</td></tr>`).join('')}
-        </tbody></table>
+        <p><b>Volgorde in een blok:</b> eerst het zware krachtonderdeel (zwaarst, techniek vraagt frisheid), dan optrekken, dan het lichaamsgewichtcircuit uit je schema.</p>
+        <p><b>${esc(TOOLS[tool()].label)}${tool() === 'bw' ? '' : ' (' + nf(toolKg(), 1) + ' kg)'}.</b> Het gewicht ligt vast, dus de overload komt uit herhalingen, sets, afstand en moeilijkere varianten. Week 6 en 12 zijn lichter, zodat je fris bent voor de tests.</p>
+        <div style="overflow-x:auto"><table class="sb"><thead><tr><th>Week</th><th>Kracht</th><th>Dragen</th></tr></thead><tbody>
+          ${Array.from({ length: TOTAL }, (_, i) => i + 1).map(w => { const it = sandbag(w), L = it.find(x => x.id === 'sbl'), C = it.find(x => x.id === 'sbc'), Q = it.find(x => x.id === 'sbsq');
+            return `<tr><td>${w}</td><td>${esc(L.name.replace(/^(Sandsack|Kugelhantel|Kurzhanteln):? */, ''))} ${L.sets}×${L.target}${Q ? ` · ${esc(Q.name.replace(/^(Sandsack|Kugelhantel|Kurzhanteln):? */, ''))} ${Q.sets}×${Q.target}` : ''}</td><td>${C ? C.sets + '×' + C.target + ' m' : 'max test'}</td></tr>`; }).join('')}
+        </tbody></table></div>
         <p><b>Push-ups.</b> Met een max van 25 is het schema (3×6 tot 3×14) te licht om sterker te worden. Daarom rekent de app per set 50% van je max in week 1, oplopend naar 70% in week 5. Kun je er minder, dan schaalt het net zo goed omlaag (minimaal 3 per set). In week 4 test je opnieuw. Week 6 blijft 2×20 zoals in je schema, uitgevoerd volgens de DCP.</p>
         <p><b>Geen datums.</b> Het schema is een reeks van 12 weken met vaste dagplekken. Bij elke dag zie je wat er die dag op het programma staat; wanneer je het doet, bepaal je zelf. Heb je een week voor minstens 80% afgetekend, dan krijgt hij een stempel en opent de app de volgende week. Mis je een week, dan ga je gewoon verder waar je was.</p>
         <p><b>Mars met rugzak.</b> De belasting is gewicht × afstand. Elke week gaat er één van de twee omhoog: de afstand van 5 naar 10 km, het gewicht om de twee weken met 2,5 kg vanaf je startgewicht (instelbaar). Zo groeit de totale belasting geleidelijk, en krijgen voeten, schenen en rug tijd om mee te groeien. Juist daar ontstaan bij marsen de meeste overbelastingsklachten.</p>
@@ -1132,7 +1189,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
   });
 
   const inFrame = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
-  function backupJson() { return JSON.stringify({ app: 'setboek', v: 2, act: state.act, ruckKg: state.ruckKg, pushMax: state.pushMax, sbKg: state.sbKg, bar: state.bar, richt: state.richt, light: state.light, logs: state.logs }); }
+  function backupJson() { return JSON.stringify({ app: 'setboek', v: 2, tool: state.tool, toolKg: state.toolKg, act: state.act, ruckKg: state.ruckKg, pushMax: state.pushMax, sbKg: state.sbKg, bar: state.bar, richt: state.richt, light: state.light, logs: state.logs }); }
   async function backupFile() {
     const name = 'setboek-backup-' + today() + '.json';
     const blob = new Blob([backupJson()], { type: 'application/json' });
@@ -1155,8 +1212,10 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       <p class="hint">Week 1–2 met dit gewicht, daarna om de twee weken 2,5 kg erbij.</p>
       <div class="field"><label class="label" for="set-push">Push-ups: je max bij de start</label><input id="set-push" type="text" inputmode="numeric" value="${state.pushMax || 25}"></div>
       <p class="hint">Zoveel nette push-ups als je in één keer haalt. Je sets rekenen hiermee tot de hertest in week 4.</p>
-      <div class="field"><label class="label" for="set-sb">Gewicht zandzak (kg)</label><input id="set-sb" type="text" inputmode="decimal" value="${nf(sbKg(), 1)}"></div>
-      <p class="hint">Vul 0 in als je geen zandzak hebt.</p>
+      <div class="field"><span class="label">Waarmee train je kracht?</span>
+        <div class="toolsel" role="radiogroup" aria-label="Materiaal">${Object.entries(TOOLS).map(([k, t]) => `<label class="toolopt"><input type="radio" name="set-tool" value="${k}" ${tool() === k ? 'checked' : ''}><span>${t.label}</span></label>`).join('')}</div></div>
+      <div class="field" id="tw-field" ${tool() === 'bw' ? 'hidden' : ''}><label class="label" for="set-tw" id="tw-label">${esc(TOOLS[tool()].kgLabel)}</label><input id="set-tw" type="text" inputmode="decimal" value="${tool() === 'bw' ? '' : nf(toolKg(), 1)}"></div>
+      <p class="hint">Heb je meer dan één, kies dan waar je mee wilt trainen. De app past de krachtoefeningen erop aan. Je voortgang blijft gewoon staan als je later wisselt.</p>
       <label class="check"><input id="set-bar" type="checkbox" ${hasBar() ? 'checked' : ''}>Ik heb een optrekstang</label>
       <div class="row2">${first ? '<span></span>' : '<button class="btn ghost" type="button" data-cancel>Schließen</button>'}<button class="btn" type="button" data-savestart>${first ? 'Beginnen' : 'Speichern'}</button></div>
       <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
@@ -1168,14 +1227,23 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       ${first ? '' : `<div id="reset-zone"><button class="btn ghost danger" type="button" data-askreset style="width:100%">Alle voortgang wissen</button></div>`}
     </div></div>`;
     const sc = $('#overlay .scrim');
+    sc.addEventListener('change', e => {
+      if (e.target.name !== 'set-tool') return;
+      const tv = e.target.value, f = $('#tw-field');
+      f.hidden = tv === 'bw';
+      if (tv !== 'bw') { $('#tw-label').textContent = TOOLS[tv].kgLabel; $('#set-tw').value = nf(toolKg(tv), 1); }
+    });
     sc.addEventListener('click', e => {
       if (e.target.hasAttribute('data-close') || e.target.closest('[data-cancel]')) return closeSheet();
       if (e.target.closest('[data-savestart]')) {
         const kg = parseFloat(String($('#set-kg').value).replace(',', '.')); if (isFinite(kg) && kg > 0) state.ruckKg = Math.round(kg * 2) / 2;
         const pm = parseInt($('#set-push').value, 10); if (isFinite(pm) && pm > 0) state.pushMax = pm;
-        const sb = parseFloat(String($('#set-sb').value).replace(',', '.')); if (isFinite(sb) && sb >= 0) state.sbKg = Math.round(sb * 2) / 2;
+        const tsel = document.querySelector('input[name="set-tool"]:checked'), tv = tsel ? tsel.value : tool();
+        state.tool = tv;
+        const tw = parseFloat(String($('#set-tw').value).replace(',', '.'));
+        if (tv !== 'bw' && isFinite(tw) && tw > 0) { const kg = Math.round(tw * 2) / 2; if (tv === 'sb') state.sbKg = kg; else { state.toolKg = state.toolKg || {}; state.toolKg[tv] = kg; } }
         state.bar = $('#set-bar').checked; state.setupDone = true;
-        save(); view.date = null; closeSheet(); render(); toast('Instellingen opgeslagen');
+        save(); closeSheet(); render(); toast('Instellingen opgeslagen');
       }
       if (e.target.closest('[data-backup]')) return backupFile();
       if (e.target.closest('[data-export]')) {
@@ -1192,7 +1260,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       if (e.target.closest('[data-doimport]')) {
         let v = null; try { v = JSON.parse($('#io-in').value.trim()); } catch (err) {}
         if (!v || v.app !== 'setboek' || typeof v.logs !== 'object') { toast('Dit is geen Setboek-voortgang. Kopieer hem opnieuw vanuit de oude app.'); return; }
-        state = { start: v.start, ruckKg: typeof v.ruckKg === 'number' ? v.ruckKg : undefined, pushMax: typeof v.pushMax === 'number' ? v.pushMax : 25, sbKg: typeof v.sbKg === 'number' ? v.sbKg : undefined, bar: v.bar !== false, richt: v.richt && typeof v.richt === 'object' ? v.richt : {}, light: v.light && typeof v.light === 'object' ? v.light : {}, act: v.act && typeof v.act === 'object' ? v.act : {}, setupDone: true, logs: v.logs };
+        state = { tool: v.tool, toolKg: v.toolKg && typeof v.toolKg === 'object' ? v.toolKg : undefined, start: v.start, ruckKg: typeof v.ruckKg === 'number' ? v.ruckKg : undefined, pushMax: typeof v.pushMax === 'number' ? v.pushMax : 25, sbKg: typeof v.sbKg === 'number' ? v.sbKg : undefined, bar: v.bar !== false, richt: v.richt && typeof v.richt === 'object' ? v.richt : {}, light: v.light && typeof v.light === 'object' ? v.light : {}, act: v.act && typeof v.act === 'object' ? v.act : {}, setupDone: true, logs: v.logs };
         migrateDates();
         save(); view.date = null; closeSheet(); render(); toast('Voortgang ingelezen');
       }
@@ -1224,6 +1292,15 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       carry: { txt: ['Zak hoog tegen je borst, armen er omheen.', 'Rechtop lopen met korte, rustige passen.', 'Neerzetten met rechte rug, door de knieën.'] },
       march: { img: 50, vgl: true, orig: 'Snelwandelen', txt: ['Rugzak hoog en strak, heupband vast.', 'Stevig doorwandelen, ongeveer 6 km/u: hiel eerst neerzetten en afrollen naar de tenen.', 'Bij scheen- of voetpijn of blaren: inkorten.'] },
       run2: { img: 92, orig: 'Sneller lopen: bovenlichaam meer naar voren, armen zwaaien krachtiger', txt: ['Tempo B: stevig. C: hard, alleen de korte stukken.', 'Hoe harder, hoe meer je bovenlichaam naar voren komt en hoe krachtiger je armen zwaaien.', 'De wandelstukken tussendoor zijn herstel: echt rustig doen.'] },
+      kbswing: { txt: ['Voeten iets breder dan je heupen, kettlebell een stukje voor je op de grond.', 'Pak hem met twee handen, zwaai hem tussen je benen door en strek dan krachtig je heupen: hij zweeft tot borsthoogte.', 'Armen zijn alleen touwen; de kracht komt uit je heupen. Rug blijft recht.'] },
+      kbclean: { img: 64, orig: 'Kogelhalter opzwaaien naar de schouder', txt: ['Kettlebell tussen je voeten, met één hand vastpakken, heupen naar achteren.', 'Krachtig je heupen strekken en de kettlebell dicht langs je lichaam naar je schouder brengen; elleboog blijft tegen je lichaam.', 'Gecontroleerd terug. Doe de set met links en dan met rechts.'] },
+      dbdl: { txt: ['Dumbbells naast je benen, voeten op heupbreedte.', 'Heupen naar achteren, knieën licht gebogen, tot de dumbbells net onder je knieën zijn.', 'Rug recht houden en krachtig rechtop komen door je heupen naar voren te duwen.'] },
+      dbclean: { txt: ['Dumbbells naast je knieën, heupen naar achteren, borst omhoog.', 'Krachtig je heupen strekken en de dumbbells naar je schouders trekken.', 'Opvangen door je knieën te buigen, dan rechtop staan.'] },
+      sldl: { txt: ['Op één been, licht gebogen knie.', 'Ander been gestrekt naar achteren, bovenlichaam naar voren tot je bijna horizontaal bent.', 'Rug recht, heupen recht naar de grond. Aantal telt per been.'] },
+      burpee: { img: 38, vgl: true, orig: 'Opdrukhouding, hurken en benen strekken', txt: ['Hurken en handen op de grond.', 'Benen naar achteren in de opdrukhouding, en weer terug naar de hurkzit.', 'Omhoog springen met je armen boven je hoofd. Vlot maar netjes.'] },
+      kbcarry: { txt: ['Kettlebell in één hand naast je lichaam.', 'Rechtop lopen zonder naar de kettlebell toe te hangen; schouders recht.', 'Halverwege van hand wisselen.'] },
+      farmer: { txt: ['In elke hand een dumbbell, armen gestrekt.', 'Schouders laag, borst vooruit, rechtop en stevig doorlopen.', 'Neerzetten met rechte rug, door je knieën.'] },
+      bear: { txt: ['Op handen en voeten, knieën een paar centimeter boven de grond.', 'Rug vlak, kleine passen: tegelijk linkerhand en rechtervoet, dan andersom.', 'Telt in meters. Knieën raken de grond niet.'] },
       run: { img: 91, orig: 'Het lopen: benen ver naar voren zwaaien, bij rustig lopen bovenlichaam rechtop', txt: ['Tempo A: rustig, je kunt praten. B: stevig. C: hard, alleen korte stukken.', 'Licht voorover, armen ontspannen meezwaaien.', 'Wandelstukken horen erbij: dat is herstel.'] },
     };
     const MAP = {
@@ -1231,6 +1308,10 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       'Unterarmstütz': 'plank', 'Seitstütz rechts': 'side', 'Seitstütz links': 'side', 'Superman': 'superman', 'Bergsteiger': 'climber',
       'Klimmzüge': 'pull', 'Klimmzüge (Obergriff)': 'pull', 'Klimmzüge (Untergriff, eng)': 'pull', 'Klimmzüge: Leistungsprüfung': 'pull',
       'Sandsack: Kreuzheben': 'sbdl', 'Sandsack auf die Schulter': 'sbsh', 'Sandsack tragen': 'carry', 'Sandsack tragen: Höchstleistung': 'carry',
+      'Kugelhantel: Umsetzen': 'kbclean', 'Burpees': 'burpee', 'Kugelhantel: Kniebeugen': 'squat', 'Kurzhanteln: Kniebeugen': 'squat', 'Sprungkniebeugen': 'squat',
+      'Kugelhantel: Schwingen': 'kbswing', 'Kurzhanteln: Kreuzheben': 'dbdl', 'Kurzhanteln: Umsetzen': 'dbclean', 'Einbeiniges Kreuzheben': 'sldl',
+      'Kugelhantel tragen': 'kbcarry', 'Kugelhantel tragen: Höchstleistung': 'kbcarry', 'Kurzhanteln tragen': 'farmer', 'Kurzhanteln tragen: Höchstleistung': 'farmer',
+      'Bärengang': 'bear', 'Bärengang: Höchstleistung': 'bear',
       'Gepäckmarsch': 'march', 'Dauerlauf': 'run', 'Intensiver Dauerlauf': 'run', 'Intervall': 'run2', 'Intervall in Stiefeln': 'run2', 'Cooper-Test': 'run2', 'Sandsack: Kniebeugen': 'squat',
     };
     const keyFor = name => { let n = String(name); const neg = n.endsWith(': Negative'); if (neg) n = n.slice(0, -10); const k = MAP[n]; return k ? { k, neg } : null; };
