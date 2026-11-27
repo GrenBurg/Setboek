@@ -300,6 +300,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
 .toolopt input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
 .toolopt:has(input:checked) { background: var(--ink); color: var(--bg); }
 .toolopt:has(input:checked) input { accent-color: var(--bg); }
+.toolopt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 </style>
 
 <div class="wrap" id="app"></div>
@@ -353,6 +354,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
     sb: { label: 'Zandzak', de: 'Sandsack', kgLabel: 'Gewicht zandzak (kg)', def: 70 },
     kb: { label: 'Kettlebell', de: 'Kugelhantel', kgLabel: 'Gewicht kettlebell (kg)', def: 16 },
     db: { label: 'Dumbbells', de: 'Kurzhanteln', kgLabel: 'Gewicht per dumbbell (kg)', def: 10 },
+    ps: { label: 'Losse schijf', de: 'Hantelscheibe', kgLabel: 'Gewicht schijf (kg)', def: 20 },
     bw: { label: 'Eigen gewicht', de: 'Ohne Gerät', kgLabel: '', def: 0 },
   };
   const tool = () => TOOLS[state.tool] ? state.tool : ((typeof state.sbKg === 'number' && state.sbKg <= 0) ? 'bw' : 'sb');
@@ -381,6 +383,13 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       carry: m => ['Kurzhanteln tragen', r5(m * 1.5), 'Farmer\'s walk: in elke hand een dumbbell, schouders laag, rechtop en stevig doorlopen.' + LIGHT],
       max: () => ['Kurzhanteln tragen: Höchstleistung', 'Farmer\'s walk, één poging zo ver mogelijk zonder neerzetten.'],
       sq: r => ['Kurzhanteln: Kniebeugen', xr(r, 1.5), 'Dumbbells naast je lichaam of op je schouders, voeten op heupbreedte, diep zakken met rechte rug.' + LIGHT],
+    },
+    ps: {
+      dl: r => ['Hantelscheibe: Kreuzheben', xr(r, 2), 'Schijf met beide handen aan de rand vast, armen gestrekt voor je. Heupen naar achteren tot de schijf bij je schenen is, rug recht, dan krachtig rechtop.' + LIGHT],
+      sh: r => ['Hantelscheibe: Vom Boden über Kopf', xr(r, 3), 'Ground to overhead: schijf vanaf de grond met een krachtige heupstrekking omhoog, langs je borst, en boven je hoofd uitduwen. Armen gestrekt, dan gecontroleerd terug.' + LIGHT],
+      carry: m => ['Hantelscheibe tragen', r5(m * 1.5), 'Schijf voor je borst, armen er stevig omheen, rechtop lopen met korte passen. Zwaarder: houd hem aan de rand vast met gestrekte armen naar beneden (pinch).' + LIGHT],
+      max: () => ['Hantelscheibe tragen: Höchstleistung', 'Schijf voor je borst, één poging zo ver mogelijk zonder neerzetten.'],
+      sq: r => ['Hantelscheibe: Kniebeugen', xr(r, 1.5), 'Schijf tegen je borst of gestrekt voor je uit, voeten iets breder dan je heupen, diep zakken met rechte rug.' + LIGHT],
     },
     bw: {
       dl: r => ['Einbeiniges Kreuzheben', xr(r, 2), 'Op één been, ander been gestrekt naar achteren, bovenlichaam naar voren tot het bijna horizontaal is, rug recht. Aantal telt per been.'],
@@ -554,6 +563,8 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
     'Kugelhantel tragen: Höchstleistung': 'kettlebell dragen, max afstand', 'Kugelhantel: Kniebeugen': 'goblet squat',
     'Kurzhanteln: Kreuzheben': 'dumbbell deadlift', 'Kurzhanteln: Umsetzen': 'dumbbell clean', 'Kurzhanteln tragen': "farmer's walk",
     'Kurzhanteln tragen: Höchstleistung': "farmer's walk, max afstand", 'Kurzhanteln: Kniebeugen': 'dumbbell squat',
+    'Hantelscheibe: Kreuzheben': 'deadlift met schijf', 'Hantelscheibe: Vom Boden über Kopf': 'schijf van de grond boven je hoofd (ground to overhead)', 'Hantelscheibe tragen': 'schijf dragen voor je borst',
+    'Hantelscheibe tragen: Höchstleistung': 'schijf dragen, max afstand', 'Hantelscheibe: Kniebeugen': 'squat met schijf',
     'Einbeiniges Kreuzheben': 'single-leg deadlift, per been', 'Burpees': 'burpees', 'Bärengang': 'bear crawl',
     'Bärengang: Höchstleistung': 'bear crawl, max afstand', 'Sprungkniebeugen': 'jump squats',
     'Gepäckmarsch': 'mars met rugzak', 'Dauerlauf': 'duurloop', 'Intensiver Dauerlauf': 'intensieve duurloop',
@@ -1106,7 +1117,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
 
       <section class="panel"><details><summary>Dienstvorschrift</summary><div class="explain" style="margin-top:12px">
         <p><b>Namen.</b> Kniebeugen = air squats, Liegestütze = push-ups, Ausfallschritte = lunges, Hampelmann = starjumps, Unterarmstütz = plank, Seitstütz = side plank, Bergsteiger = mountain climbers, Klimmzüge im Obergriff = pull-ups, im Untergriff eng = narrow grip chin-ups, Kreuzheben = deadlift, Gepäckmarsch = mars met rugzak, Stiefel = kisten.</p>
-        <p><b>Materiaal.</b> Bij het tandwiel kies je waarmee je kracht traint: zandzak, kettlebell, dumbbells of alleen eigen gewicht, en of je een optrekstang hebt. De zware krachtonderdelen passen zich daarop aan, met dezelfde opbouw: week 1–2 een heupbeweging (Kreuzheben of swing), vanaf week 3 een explosieve beweging naar de schouder (of burpees zonder materiaal), daarbij dragen (of bear crawl) en vanaf week 7 kniebeugen. Met een kettlebell of dumbbells doe je meer herhalingen dan met een zware zandzak, omdat het gewicht lager is. Zonder stang verdwijnt het optrekken uit het schema.</p>
+        <p><b>Materiaal.</b> Bij het tandwiel kies je waarmee je kracht traint: zandzak, kettlebell, dumbbells, een losse schijf of alleen eigen gewicht, en of je een optrekstang hebt. De zware krachtonderdelen passen zich daarop aan, met dezelfde opbouw: week 1–2 een heupbeweging (Kreuzheben of swing), vanaf week 3 een explosieve beweging naar de schouder (of burpees zonder materiaal), daarbij dragen (of bear crawl) en vanaf week 7 kniebeugen. Met een kettlebell of dumbbells doe je meer herhalingen dan met een zware zandzak, omdat het gewicht lager is. Zonder stang verdwijnt het optrekken uit het schema.</p>
         <p><b>Richtwerte 1938.</b> De kaart in het Leistungsbuch hoort niet bij je schema en telt niet mee voor je weken. Het is een vergelijking met de normen uit de Sportvorschrift für das Heer, voor wie wil weten hoe hij zich verhoudt tot een rekruut uit 1938.</p>
         <p><b>Blok 2 (week 7–12).</b> Na je eigen 6 weken gaat het schema door met hetzelfde weekritme. De sets voor optrekken en push-ups rekenen verder vanuit je eindtests; de mars groeit door naar 20 kg boven je startgewicht × 15 km; bij de zandzak komen Kniebeugen met de zak tegen je borst erbij. Week 7 begint met een Cooper-test. Week 10 is bewust licht: daar herstel je van de opbouw. Week 12 is de Prüfungswoche met alle eindtests.</p>
         <p><b>Belastung.</b> Geef na elke dienst een cijfer van 1 tot 10 voor hoe zwaar het was. Geef je drie diensten achter elkaar een 9 of hoger, dan stelt de app een lichte week voor: één set minder bij elk krachtonderdeel, de mars 25% korter en lopen in tempo A. Die zet je zelf aan of weer uit.</p>
@@ -1116,7 +1127,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
         <p><b>${esc(TOOLS[tool()].label)}${tool() === 'bw' ? '' : ' (' + nf(toolKg(), 1) + ' kg)'}.</b> Het gewicht ligt vast, dus de overload komt uit herhalingen, sets, afstand en moeilijkere varianten. Week 6 en 12 zijn lichter, zodat je fris bent voor de tests.</p>
         <div style="overflow-x:auto"><table class="sb"><thead><tr><th>Week</th><th>Kracht</th><th>Dragen</th></tr></thead><tbody>
           ${Array.from({ length: TOTAL }, (_, i) => i + 1).map(w => { const it = sandbag(w), L = it.find(x => x.id === 'sbl'), C = it.find(x => x.id === 'sbc'), Q = it.find(x => x.id === 'sbsq');
-            return `<tr><td>${w}</td><td>${esc(L.name.replace(/^(Sandsack|Kugelhantel|Kurzhanteln):? */, ''))} ${L.sets}×${L.target}${Q ? ` · ${esc(Q.name.replace(/^(Sandsack|Kugelhantel|Kurzhanteln):? */, ''))} ${Q.sets}×${Q.target}` : ''}</td><td>${C ? C.sets + '×' + C.target + ' m' : 'max test'}</td></tr>`; }).join('')}
+            return `<tr><td>${w}</td><td>${esc(L.name.replace(/^(Sandsack|Kugelhantel|Kurzhanteln|Hantelscheibe):? */, ''))} ${L.sets}×${L.target}${Q ? ` · ${esc(Q.name.replace(/^(Sandsack|Kugelhantel|Kurzhanteln|Hantelscheibe):? */, ''))} ${Q.sets}×${Q.target}` : ''}</td><td>${C ? C.sets + '×' + C.target + ' m' : 'max test'}</td></tr>`; }).join('')}
         </tbody></table></div>
         <p><b>Push-ups.</b> Met een max van 25 is het schema (3×6 tot 3×14) te licht om sterker te worden. Daarom rekent de app per set 50% van je max in week 1, oplopend naar 70% in week 5. Kun je er minder, dan schaalt het net zo goed omlaag (minimaal 3 per set). In week 4 test je opnieuw. Week 6 blijft 2×20 zoals in je schema, uitgevoerd volgens de DCP.</p>
         <p><b>Geen datums.</b> Het schema is een reeks van 12 weken met vaste dagplekken. Bij elke dag zie je wat er die dag op het programma staat; wanneer je het doet, bepaal je zelf. Heb je een week voor minstens 80% afgetekend, dan krijgt hij een stempel en opent de app de volgende week. Mis je een week, dan ga je gewoon verder waar je was.</p>
@@ -1300,6 +1311,9 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       burpee: { img: 38, vgl: true, orig: 'Opdrukhouding, hurken en benen strekken', txt: ['Hurken en handen op de grond.', 'Benen naar achteren in de opdrukhouding, en weer terug naar de hurkzit.', 'Omhoog springen met je armen boven je hoofd. Vlot maar netjes.'] },
       kbcarry: { txt: ['Kettlebell in één hand naast je lichaam.', 'Rechtop lopen zonder naar de kettlebell toe te hangen; schouders recht.', 'Halverwege van hand wisselen.'] },
       farmer: { txt: ['In elke hand een dumbbell, armen gestrekt.', 'Schouders laag, borst vooruit, rechtop en stevig doorlopen.', 'Neerzetten met rechte rug, door je knieën.'] },
+      psdl: { txt: ['Schijf met beide handen aan de rand vast, armen gestrekt.', 'Heupen naar achteren, knieën licht gebogen, tot de schijf bij je schenen is.', 'Rug recht houden en krachtig rechtop komen.'] },
+      psgto: { txt: ['Schijf plat op de grond, heupen naar achteren, rand met twee handen vast.', 'Heupen krachtig strekken en de schijf dicht langs je lichaam omhoog brengen.', 'Boven je hoofd uitduwen met gestrekte armen, dan gecontroleerd terug naar de grond.'] },
+      pscarry: { txt: ['Schijf voor je borst, armen er stevig omheen.', 'Rechtop lopen met korte passen, niet achterover hangen.', 'Voor meer grip: aan de rand vasthouden met gestrekte armen (pinch).'] },
       bear: { txt: ['Op handen en voeten, knieën een paar centimeter boven de grond.', 'Rug vlak, kleine passen: tegelijk linkerhand en rechtervoet, dan andersom.', 'Telt in meters. Knieën raken de grond niet.'] },
       run: { img: 91, orig: 'Het lopen: benen ver naar voren zwaaien, bij rustig lopen bovenlichaam rechtop', txt: ['Tempo A: rustig, je kunt praten. B: stevig. C: hard, alleen korte stukken.', 'Licht voorover, armen ontspannen meezwaaien.', 'Wandelstukken horen erbij: dat is herstel.'] },
     };
@@ -1312,6 +1326,7 @@ table.sb th { font-family: var(--f-display); font-size: 13px; color: var(--ink);
       'Kugelhantel: Schwingen': 'kbswing', 'Kurzhanteln: Kreuzheben': 'dbdl', 'Kurzhanteln: Umsetzen': 'dbclean', 'Einbeiniges Kreuzheben': 'sldl',
       'Kugelhantel tragen': 'kbcarry', 'Kugelhantel tragen: Höchstleistung': 'kbcarry', 'Kurzhanteln tragen': 'farmer', 'Kurzhanteln tragen: Höchstleistung': 'farmer',
       'Bärengang': 'bear', 'Bärengang: Höchstleistung': 'bear',
+      'Hantelscheibe: Kreuzheben': 'psdl', 'Hantelscheibe: Vom Boden über Kopf': 'psgto', 'Hantelscheibe tragen': 'pscarry', 'Hantelscheibe tragen: Höchstleistung': 'pscarry', 'Hantelscheibe: Kniebeugen': 'squat',
       'Gepäckmarsch': 'march', 'Dauerlauf': 'run', 'Intensiver Dauerlauf': 'run', 'Intervall': 'run2', 'Intervall in Stiefeln': 'run2', 'Cooper-Test': 'run2', 'Sandsack: Kniebeugen': 'squat',
     };
     const keyFor = name => { let n = String(name); const neg = n.endsWith(': Negative'); if (neg) n = n.slice(0, -10); const k = MAP[n]; return k ? { k, neg } : null; };
